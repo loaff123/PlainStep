@@ -293,6 +293,28 @@ test.describe('in: picks the right row', () => {
     await expect(run(page, { check: { role: 'checkbox', in: 'Ad' } })).rejects.toThrow(/2 rows match "Ad"/);
   });
 
+  test('does not read a value from a sibling card', async ({ page }) => {
+    await page.setContent(`
+      <div>
+        <div><span>my-monitor</span> <span>50%</span></div>
+        <div><span>other</span> <span>100%</span></div>
+      </div>
+    `);
+    await expect(run(page, { see: { text: '100%', in: 'my-monitor' } })).rejects.toThrow(/no card/);
+  });
+
+  test('does not tap a button in a sibling card', async ({ page }) => {
+    await page.setContent('<div><div><span>Ada</span></div><div><span>Bob</span> <button>Delete</button></div></div>');
+    page.setDefaultTimeout(1_000);
+    await expect(run(page, { tap: { role: 'button', in: 'Ada' } })).rejects.toThrow(/no card/);
+  });
+
+  test('does not use a heading to tap a button in an unrelated row', async ({ page }) => {
+    await page.setContent('<div><h1>Welcome Ada</h1><ul><li>Bob <button>Delete</button></li></ul></div>');
+    page.setDefaultTimeout(1_000);
+    await expect(run(page, { tap: { role: 'button', name: 'Delete', in: 'Ada' } })).rejects.toThrow(/no card/);
+  });
+
   test('does not look outside a matching list item for a missing target', async ({ page }) => {
     await page.setContent('<div><ul><li>Ada</li></ul><button>Edit</button></div>');
     await run(page, { notSee: { role: 'button', name: 'Edit', in: 'Ada' } });

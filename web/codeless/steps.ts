@@ -196,7 +196,7 @@ async function locate(page: Page, target: Target, purpose: Purpose, find: Find =
 
 /**
  * Prefer list items and table rows. Otherwise use the smallest container
- * holding both the row text and the target, as in a list of monitor cards.
+ * matching the row text before looking for the target inside it.
  * In either case prefer exact text and refuse to guess between rows.
  */
 async function findRow(page: Page, text: string, target: Locator, timeout?: Find['rowTimeout']): Promise<Locator> {
@@ -204,12 +204,11 @@ async function findRow(page: Page, text: string, target: Locator, timeout?: Find
   const innermost = (set: Locator) => set.filter({ hasNot: set });
   const exactText = page.getByText(text, { exact: true });
   const partial = rows.filter({ hasText: text });
-  // Don't join the text in one linked card to a reading in another.
-  const links = page.locator('a[href], article');
-  const matchingLinks = links.filter({ hasText: text }).or(links.filter({ has: target }));
-  const cards = page.locator('*:not(html, body)')
-    .filter({ hasText: text, has: target })
-    .filter({ hasNot: matchingLinks.nth(1) });
+  // Choose a card by its text first. Looking for both at once can widen
+  // the scope to a wrapper and match a different card's button.
+  const containers = page.locator('a[href], article, section, div, fieldset');
+  const cards = innermost(containers.filter({ hasText: text }))
+    .filter({ has: target, hasNot: rows.filter({ has: target }) });
 
   if (timeout !== undefined) {
     try {
