@@ -88,9 +88,10 @@ visible text, or `{ id: ... }` for a test id attribute (`data-test` by default; 
 `{ role: ..., name: ... }` match the whole text; add `exact: false` to match part of it.
 Add `in: Some text` to an object target to look inside a list item or table row
 containing that text, e.g. `check: { role: checkbox, in: Buy milk }`.
-If no such row matches, PlainStep looks for the smallest element below `body`
-containing both the text and the target. This works for links and plain `div`
-cards, e.g. `see: { text: "100%", in: my-monitor }`. Use text unique to the card.
+If no such row matches, PlainStep looks inside the innermost link (`a[href]`)
+or `article` containing the text, e.g. `see: { text: "100%", in: my-monitor }`.
+Use text unique to the card. Plain `div` cards are unsupported because a
+wrapper may contain controls from other cards.
 An exact match wins. If several rows still match, the step fails.
 `tap: Some text` clicks the button or link with that name, or the plain text when
 there is none. If several have that name, it takes the first one that nothing covers,

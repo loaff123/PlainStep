@@ -195,7 +195,7 @@ async function locate(page: Page, target: Target, purpose: Purpose, find: Find =
 }
 
 /**
- * Prefer list items and table rows. Otherwise use the smallest container
+ * Prefer list items and table rows. Otherwise use the innermost link or article
  * matching the row text before looking for the target inside it.
  * In either case prefer exact text and refuse to guess between rows.
  */
@@ -206,7 +206,7 @@ async function findRow(page: Page, text: string, target: Locator, timeout?: Find
   const partial = rows.filter({ hasText: text });
   // Choose a card by its text first. Looking for both at once can widen
   // the scope to a wrapper and match a different card's button.
-  const containers = page.locator('a[href], article, section, div, fieldset');
+  const containers = page.locator('a[href], article');
   const cards = innermost(containers.filter({ hasText: text }))
     .filter({ has: target, hasNot: rows.filter({ has: target }) });
 

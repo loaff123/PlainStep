@@ -280,11 +280,24 @@ test.describe('in: picks the right row', () => {
     await run(page, { notSee: { text: '90%', in: 'my-monitor' } });
   });
 
+  test('finds a reading in a link with nested divs', async ({ page }) => {
+    await page.setContent('<a href="/1"><div>my-monitor</div><div>100%</div></a>');
+    await run(page, { see: { text: '100%', in: 'my-monitor' } });
+  });
+
+  for (const label of ['<h1>Welcome Ada</h1>', 'Ada']) {
+    test(`does not match ${label} outside a plain div containing a button`, async ({ page }) => {
+      await page.setContent(`<div>${label}<div><span>Bob</span> <button>Delete</button></div></div>`);
+      page.setDefaultTimeout(1_000);
+      await expect(run(page, { tap: { role: 'button', name: 'Delete', in: 'Ada' } })).rejects.toThrow(/no card/);
+    });
+  }
+
   test('uses the smallest matching card and prefers exact text', async ({ page }) => {
     await page.setContent(`
       <div>
-        <div><span>Adam</span><input type="checkbox" aria-label="Adam"></div>
-        <div><span>Ada</span><input type="checkbox" aria-label="Ada"></div>
+        <article><span>Adam</span><input type="checkbox" aria-label="Adam"></article>
+        <article><span>Ada</span><input type="checkbox" aria-label="Ada"></article>
       </div>
     `);
     await run(page, { check: { role: 'checkbox', in: 'Ada' } });
