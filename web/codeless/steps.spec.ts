@@ -293,17 +293,27 @@ test.describe('in: picks the right row', () => {
     });
   }
 
-  test('uses the smallest matching card and prefers exact text', async ({ page }) => {
+  test('prefers an exact match between links', async ({ page }) => {
     await page.setContent(`
       <div>
-        <article><span>Adam</span><input type="checkbox" aria-label="Adam"></article>
-        <article><span>Ada</span><input type="checkbox" aria-label="Ada"></article>
+        <a href="/adam"><span>Adam</span><input type="checkbox" aria-label="Adam"></a>
+        <a href="/ada"><span>Ada</span><input type="checkbox" aria-label="Ada"></a>
       </div>
     `);
     await run(page, { check: { role: 'checkbox', in: 'Ada' } });
     await expect(box(page, 'Ada')).toBeChecked();
     await expect(box(page, 'Adam')).not.toBeChecked();
     await expect(run(page, { check: { role: 'checkbox', in: 'Ad' } })).rejects.toThrow(/2 rows match "Ad"/);
+  });
+
+  test('does not use an article heading to tap an unrelated button', async ({ page }) => {
+    await page.setContent(`
+      <article><h1>Welcome Ada</h1>
+        <div><span>Bob</span> <button>Delete</button></div>
+      </article>
+    `);
+    page.setDefaultTimeout(1_000);
+    await expect(run(page, { tap: { role: 'button', name: 'Delete', in: 'Ada' } })).rejects.toThrow(/no card/);
   });
 
   test('does not read a value from a sibling card', async ({ page }) => {
