@@ -306,6 +306,23 @@ test.describe('in: picks the right row', () => {
     await expect(run(page, { check: { role: 'checkbox', in: 'Ad' } })).rejects.toThrow(/2 rows match "Ad"/);
   });
 
+  test('does not tap a button in a partial link match when the exact link lacks it', async ({ page }) => {
+    await page.setContent(`
+      <a href="#1"><span>Ada</span></a>
+      <a href="#2"><span>Adam</span> <button>Delete</button></a>
+    `);
+    page.setDefaultTimeout(1_000);
+    await expect(run(page, { tap: { role: 'button', name: 'Delete', in: 'Ada' } })).rejects.toThrow(/timeout/i);
+  });
+
+  test('does not read a value from a partial link match when the exact link lacks it', async ({ page }) => {
+    await page.setContent(`
+      <a href="#1"><span>my-monitor</span><span>50%</span></a>
+      <a href="#2"><span>my-monitor-2</span><span>100%</span></a>
+    `);
+    await expect(run(page, { see: { text: '100%', in: 'my-monitor' } })).rejects.toThrow(/visible|not found/i);
+  });
+
   test('does not use an article heading to tap an unrelated button', async ({ page }) => {
     await page.setContent(`
       <article><h1>Welcome Ada</h1>

@@ -204,11 +204,7 @@ async function findRow(page: Page, text: string, target: Locator, timeout?: Find
   const innermost = (set: Locator) => set.filter({ hasNot: set });
   const exactText = page.getByText(text, { exact: true });
   const partial = rows.filter({ hasText: text });
-  // Choose a card by its text first. Looking for both at once can widen
-  // the scope to a wrapper and match a different card's button.
-  const containers = page.locator('a[href]');
-  const cards = innermost(containers.filter({ hasText: text }))
-    .filter({ has: target, hasNot: rows.filter({ has: target }) });
+  const cards = page.locator('a[href]').filter({ hasText: text });
 
   if (timeout !== undefined) {
     try {
@@ -216,18 +212,20 @@ async function findRow(page: Page, text: string, target: Locator, timeout?: Find
       await partial.or(cards).first().waitFor({ state: 'attached', timeout: wait });
     } catch (err) {
       if (!(err instanceof errors.TimeoutError)) throw err;
-      const reason = `no list item or table row contains "${text}", and no card contains both it and the target`;
+      const reason = `no list item or table row contains "${text}", and no card contains that text`;
       throw new Error(`${err.message.split('\n')[0]} ${reason}`);
     }
   }
-  const candidates = (await partial.count()) > 0 ? partial : cards;
+  const hasRow = (await partial.count()) > 0;
+  const candidates = hasRow ? partial : cards;
   const exact = innermost(candidates.filter({ has: exactText }).or(candidates.and(exactText)));
   const found = (await exact.count()) > 0 ? exact : innermost(candidates);
   const count = await found.count();
   if (count > 1) {
     throw new Error(`${count} rows match "${text}". Use text that appears in only one row`);
   }
-  return found;
+  // A missing target must not make a partial link match win over an exact one.
+  return hasRow ? found : found.filter({ hasNot: rows.filter({ has: target }) });
 }
 
 function locateIn(page: Page | Locator, target: Target, purpose: Purpose, { many, visible }: Find): Locator {
